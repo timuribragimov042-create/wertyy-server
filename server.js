@@ -59,7 +59,7 @@ io.on('connection', (socket) => {
     const code = data.code;
     const text = data.text;
     const name = users[code];
-    if (!name  !text  !text.trim()) {
+    if (!name || !text || !text.trim()) {
       return;
     }
     const msg = { id: messages.length + 1, code: code, name: name, text: text.trim() };
