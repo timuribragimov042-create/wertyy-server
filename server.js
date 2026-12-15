@@ -11,40 +11,39 @@ app.use(cors());
 app.use(express.json());
 
 const users = {
-  '1111': 'Я',
-  '2222': 'Данил',
-  '3333': 'Федя',
-  '4444': 'Максимка',
-  '5555': 'Лёня'
+  '2009': 'Тимур',
+  '1188': 'Данил',
+  '7306': 'Федя',
+  '2648': 'Максимка',
+  '5914': 'Лёня',
+  '3471': 'Аня'
 };
 
 const comments = [];
 const messages = [];
+const scores = {};
+
+Object.keys(users).forEach(code => {
+  scores[code] = { name: users[code], score: 0 };
+});
 
 app.post('/api/login', (req, res) => {
   const code = req.body.code;
   const name = users[code];
-  if (!name) {
-    return res.status(401).json({ error: 'wrong code' });
-  }
+  if (!name) return res.status(401).json({ error: 'wrong code' });
   res.json({ code: code, name: name });
 });
 
 app.get('/api/comments/:photoId', (req, res) => {
-  const photoId = req.params.photoId;
-  const list = comments.filter(function (c) { return c.photo_id === photoId; });
+  const list = comments.filter(c => c.photo_id === req.params.photoId);
   res.json(list);
 });
 
 app.post('/api/comments', (req, res) => {
-  const code = req.body.code;
-  const photoId = req.body.photoId;
-  const text = req.body.text;
+  const { code, photoId, text } = req.body;
   const name = users[code];
-  if (!name) {
-    return res.status(401).json({ error: 'auth' });
-  }
-  const comment = { id: comments.length + 1, code: code, name: name, photo_id: photoId, text: text };
+  if (!name) return res.status(401).json({ error: 'auth' });
+  const comment = { id: comments.length + 1, code, name, photo_id: photoId, text };
   comments.push(comment);
   io.emit('new_comment', comment);
   res.json(comment);
@@ -55,17 +54,27 @@ app.get('/api/messages', (req, res) => {
 });
 
 io.on('connection', (socket) => {
-  socket.on('send_message', (data) => {
-    const code = data.code;
-    const text = data.text;
+  socket.on('send_message', ({ code, text }) => {
     const name = users[code];
-    if (!name || !text || !text.trim()) {
-      return;
-    }
-    const msg = { id: messages.length + 1, code: code, name: name, text: text.trim() };
+    if (!name  !text  !text.trim()) return;
+    const msg = { id: messages.length + 1, code, name, text: text.trim() };
     messages.push(msg);
     io.emit('new_message', msg);
   });
+});
+
+app.post('/api/score', (req, res) => {
+  const { code, score } = req.body;
+  if (!users[code]) return res.status(401).json({ error: 'auth' });
+  if (typeof score !== 'number' || score < 0) return res.status(400).json({ error: 'bad score' });
+  if (!scores[code]) scores[code] = { name: users[code], score: 0 };
+  if (score > scores[code].score) scores[code].score = score;
+  res.json(scores[code]);
+});
+
+app.get('/api/leaderboard', (req, res) => {
+  const list = Object.values(scores).sort((a, b) => b.score - a.score);
+  res.json(list);
 });
 
 const PORT = process.env.PORT || 3000;
