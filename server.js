@@ -77,6 +77,25 @@ app.get('/api/leaderboard', (req, res) => {
   res.json(list);
 });
 
+// Сброс всех очков (только Тимур)
+app.post('/api/dev/reset-scores', (req, res) => {
+  const { code } = req.body;
+  if (code !== '2009') return res.status(403).json({ error: 'forbidden' });
+  Object.keys(scores).forEach(c => {
+    scores[c].score = 0;
+  });
+  res.json({ ok: true });
+});
+
+// Очистка чата (только Тимур)
+app.post('/api/dev/clear-chat', (req, res) => {
+  const { code } = req.body;
+  if (code !== '2009') return res.status(403).json({ error: 'forbidden' });
+  messages.length = 0;
+  io.emit('chat_cleared');
+  res.json({ ok: true });
+});
+
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
   console.log('Wertyy server запущен на порту ' + PORT);
