@@ -56,7 +56,7 @@ app.get('/api/messages', (req, res) => {
 io.on('connection', (socket) => {
   socket.on('send_message', ({ code, text }) => {
     const name = users[code];
-    if (!name  !text  !text.trim()) return;
+    if (!name || !text || !text.trim()) return;
     const msg = { id: messages.length + 1, code, name, text: text.trim() };
     messages.push(msg);
     io.emit('new_message', msg);
